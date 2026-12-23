@@ -1,0 +1,10 @@
+/build/
+*.dSYM/
+tests/exp-*/*.tar.gz
+tests/exp-*/evidence/
+tests/exp-*/evidence-v2/
+tests/exp-*/crashes/
+tests/exp-*/*.log
+tests/exp-*/*.json
+!tests/exp-*/manifest.json
+tests/exp-deviceinfo/x86_info_logic_test

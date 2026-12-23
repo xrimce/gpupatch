@@ -1,0 +1,9 @@
+{
+  "system": "ProductName:\t\tmacOS\nProductVersion:\t\t27.3.1\nBuildVersion:\t\t26C91\n",
+  "source_sha256": {
+    "runtime_probe.m": "0120019bde18a1c2571718e3e685fbe99b3fbf2927862ccc644e255542d90aa1",
+    "run_once.py": "afa3ab875ec1e42c055f91cb5918fffaefbbcd1b71538074444f9534cf22a20f",
+    "apple7fix-exp.m": "7945a83f7a85398047c5d4682347bf8530e2990f004686e4c3ac8e12f8e5824c"
+  },
+  "note": "All draw experiments baseline only; expanded inventory had no GPU submission. No candidate execution patch was found."
+}

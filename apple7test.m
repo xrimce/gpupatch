@@ -18,13 +18,14 @@ static void print_families(id<MTLDevice> d){
     }
     printf("supportsFamily %-8s (%ld): %s host=%s\n", names[i], vals[i], g?"YES":"no", h?"YES":"no");
   }
-  // withFamilyArray semantics
+  // Private helper checks membership of the first argument in the array;
+  // it does not ask whether any array element is a supported GPU family.
   SEL arrSel=NSSelectorFromString(@"supportsFamily:withFamilyArray:count:");
   if([d respondsToSelector:arrSel]){
     typedef BOOL (*FnA)(id,SEL,NSInteger,const NSInteger*,NSUInteger);
     FnA fn=(FnA)(void*)objc_msgSend;
     NSInteger a1[]={1009,1005}; NSInteger a2[]={1009,1010}; NSInteger a3[]={1007};
-    printf("withArray [Apple9,Apple5]=%d [Apple9,Apple10]=%d [Apple7]=%d\n",
+    printf("withArray requested=Apple5 [Apple9,Apple5]=%d [Apple9,Apple10]=%d [Apple7]=%d\n",
       fn(d,arrSel,1005,a1,2), fn(d,arrSel,1005,a2,2), fn(d,arrSel,1005,a3,1));
   }
   SEL fnSel=NSSelectorFromString(@"familyName");
@@ -53,12 +54,14 @@ static int compute_test(id<MTLDevice> d){
   uint32_t host[16]; for(int i=0;i<16;i++) host[i]=i*10;
   id<MTLBuffer> buf=[d newBufferWithBytes:host length:sizeof(host) options:MTLResourceStorageModeShared];
   id<MTLCommandQueue> q=[d newCommandQueue];
+  if(!buf || !q){ printf("COMPUTE FAIL allocation/queue\n"); return 4; }
   id<MTLCommandBuffer> cb=[q commandBuffer];
   id<MTLComputeCommandEncoder> enc=[cb computeCommandEncoder];
+  if(!cb || !enc){ printf("COMPUTE FAIL command buffer/encoder\n"); return 4; }
   [enc setComputePipelineState:ps]; [enc setBuffer:buf offset:0 atIndex:0];
   [enc dispatchThreads:MTLSizeMake(16,1,1) threadsPerThreadgroup:MTLSizeMake(16,1,1)];
   [enc endEncoding]; [cb commit]; [cb waitUntilCompleted];
-  if(cb.error){ printf("COMPUTE FAIL cmdbuf: %s\n", [[cb.error description] UTF8String]); return 4; }
+  if(cb.status != MTLCommandBufferStatusCompleted || cb.error){ printf("COMPUTE FAIL cmdbuf: %s\n", cb.error?[[cb.error description] UTF8String]:"incomplete"); return 4; }
   uint32_t *out=(uint32_t*)buf.contents;
   int ok=1; for(int i=0;i<16;i++) if(out[i]!=(uint32_t)(i*10+1)) ok=0;
   printf("COMPUTE %s first=%u last=%u\n", ok?"PASS":"FAIL(values)", out[0], out[15]);
@@ -66,9 +69,7 @@ static int compute_test(id<MTLDevice> d){
 }
 
 static void langver_test(id<MTLDevice> d){
-  // MTLLanguageVersion raw values (Metal.h): 1.0=0x10000 1.1=0x10200 1.2=0x10400
-  // 2.0=0x20000 2.1=0x20100 2.2=0x20200 2.3=0x20300 2.4=0x20400
-  // 3.0=0x30000 3.1=0x30100 3.2=0x30200
+  // SDK encoding is (major << 16) | minor; compiling is not execution proof.
   struct { const char *n; NSUInteger v; } vs[]={{"2.2",0x20002},{"2.3(Apple7-era)",0x20003},{"2.4",0x20004},{"3.0(Metal3)",0x30000},{"3.1",0x30001},{"3.2",0x30002},{"4.0(Metal4)",0x40000}};
   NSString *src=@"#include <metal_stdlib>\nusing namespace metal;\nkernel void k(device uint* b [[buffer(0)]], uint i [[thread_position_in_grid]]){ b[i]+=1; }\n";
   for(int i=0;i<7;i++){
