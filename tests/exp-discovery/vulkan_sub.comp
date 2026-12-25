@@ -1,0 +1,9 @@
+#version 450
+#extension GL_KHR_shader_subgroup_ballot : require
+#extension GL_KHR_shader_subgroup_shuffle : require
+layout(local_size_x=32) in;
+layout(binding=0) buffer B {uvec4 outv[];};
+void main(){
+ uint i=gl_SubgroupInvocationID;
+ outv[gl_LocalInvocationIndex]=uvec4(i,subgroupBallotBitCount(subgroupBallot(i%3==0)),subgroupShuffle(i,i^1),gl_SubgroupSize);
+}
