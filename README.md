@@ -8,6 +8,8 @@ modifying any system binary.
 
 For CrossOver/D3DMetal investigation, see [D3DMETAL.md](D3DMETAL.md).
 
+For native arm64 OpenGL apps on the VM, see the [WineMetalGL launcher and rendering test](tests/exp-winemetalgl/NATIVE.md).
+
 **Default changed to Apple5 for stability.** Newer families require explicit
 `AP7_MAX_FAMILY=1009`. A host-supported feature is not necessarily implemented
 by the guest driver. This is a capability-query patch, not a complete GPU

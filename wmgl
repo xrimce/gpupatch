@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+base=$(cd "$(dirname "$0")" && pwd)
+[ "$#" -gt 0 ] || { echo "Usage: $0 /path/to/App.app-or-executable [args...]" >&2; exit 2; }
+app=$1
+shift
+if [ -d "$app/Contents/MacOS" ]; then
+    exe=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
+    app="$app/Contents/MacOS/$exe"
+fi
+[ -f "$app" ] && [ -x "$app" ] || { echo "Missing executable: $app" >&2; exit 1; }
+fw="$base/build/wmgl"
+[ -f "$fw/OpenGL.framework/OpenGL" ] || "$base/native/build.sh"
+exec /usr/bin/arch -arm64 -e "DYLD_FRAMEWORK_PATH=$fw" "$app" "$@"
